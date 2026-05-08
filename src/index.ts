@@ -1,45 +1,8 @@
 #!/usr/bin/env node
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { z } from "zod";
-
-const execFileP = promisify(execFile);
-
-const OBSIDIAN_BIN = process.env.OBSIDIAN_BIN || "obsidian";
-const MAX_BUFFER = 10 * 1024 * 1024;
-
-async function run(args: string[]): Promise<string> {
-  try {
-    const { stdout, stderr } = await execFileP(OBSIDIAN_BIN, args, {
-      maxBuffer: MAX_BUFFER,
-      windowsHide: true,
-    });
-    const out = stdout?.toString() ?? "";
-    const err = stderr?.toString() ?? "";
-    return err ? `${out}${out ? "\n" : ""}[stderr]\n${err}` : out;
-  } catch (e) {
-    const err = e as NodeJS.ErrnoException & { stdout?: Buffer; stderr?: Buffer };
-    if (err.code === "ENOENT") {
-      throw new Error(
-        `Could not find the '${OBSIDIAN_BIN}' binary on PATH. ` +
-          `Install Obsidian, enable "Command line interface" in Settings → General, ` +
-          `then click "Register" to add it to PATH. Set OBSIDIAN_BIN env var to override.`
-      );
-    }
-    const stderr = err.stderr?.toString() ?? "";
-    const stdout = err.stdout?.toString() ?? "";
-    const detail = stderr || stdout || err.message;
-    throw new Error(`obsidian CLI failed: ${detail.trim()}`);
-  }
-}
-
-function ok(text: string) {
-  return {
-    content: [{ type: "text" as const, text: text.trim() || "(no output)" }],
-  };
-}
+import { run, ok } from "./obsidian.js";
 
 const server = new McpServer({
   name: "obsidian-mcp",

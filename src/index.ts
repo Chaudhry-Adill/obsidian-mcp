@@ -4,6 +4,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { z } from "zod";
+import { validateArg } from "./validation.js";
 
 const execFileP = promisify(execFile);
 
@@ -60,8 +61,8 @@ server.registerTool(
     },
   },
   async ({ query, vault }) => {
-    const args = ["search", `query=${query}`, "format=json"];
-    if (vault) args.push(`vault=${vault}`);
+    const args = ["search", `query=${validateArg(query, "query")}`, "format=json"];
+    if (vault) args.push(`vault=${validateArg(vault, "vault")}`);
     return ok(await run(args));
   },
 );
@@ -87,8 +88,8 @@ server.registerTool(
     },
   },
   async ({ name, template }) => {
-    const args = ["create", `name=${name}`];
-    if (template) args.push(`template=${template}`);
+    const args = ["create", `name=${validateArg(name, "name")}`];
+    if (template) args.push(`template=${validateArg(template, "template")}`);
     return ok(await run(args));
   },
 );
@@ -112,7 +113,7 @@ server.registerTool(
       content: z.string().describe("Markdown content to append"),
     },
   },
-  async ({ content }) => ok(await run(["daily:append", `content=${content}`])),
+  async ({ content }) => ok(await run(["daily:append", `content=${validateArg(content, "content")}`])),
 );
 
 server.registerTool(
@@ -179,7 +180,7 @@ server.registerTool(
     },
   },
   async ({ file, from, to }) =>
-    ok(await run(["diff", `file=${file}`, `from=${from}`, `to=${to}`])),
+    ok(await run(["diff", `file=${validateArg(file, "file")}`, `from=${from}`, `to=${to}`])),
 );
 
 // ---------- Developer tools ----------
@@ -194,7 +195,7 @@ server.registerTool(
       code: z.string().describe("JavaScript code to execute"),
     },
   },
-  async ({ code }) => ok(await run(["eval", code])),
+  async ({ code }) => ok(await run(["eval", validateArg(code, "code")])),
 );
 
 server.registerTool(
@@ -216,7 +217,7 @@ server.registerTool(
       file: z.string().describe("Output file path (e.g. ./screenshot.png)"),
     },
   },
-  async ({ file }) => ok(await run(["dev:screenshot", `file=${file}`])),
+  async ({ file }) => ok(await run(["dev:screenshot", `file=${validateArg(file, "file")}`])),
 );
 
 server.registerTool(
@@ -239,7 +240,7 @@ server.registerTool(
     },
   },
   async ({ selector }) =>
-    ok(await run(["dev:css", `selector=${selector}`])),
+    ok(await run(["dev:css", `selector=${validateArg(selector, "selector")}`])),
 );
 
 server.registerTool(
@@ -252,7 +253,7 @@ server.registerTool(
     },
   },
   async ({ selector }) =>
-    ok(await run(["dev:dom", `selector=${selector}`])),
+    ok(await run(["dev:dom", `selector=${validateArg(selector, "selector")}`])),
 );
 
 server.registerTool(
@@ -264,7 +265,7 @@ server.registerTool(
       plugin: z.string().describe("Plugin id"),
     },
   },
-  async ({ plugin }) => ok(await run(["plugin:reload", plugin])),
+  async ({ plugin }) => ok(await run(["plugin:reload", validateArg(plugin, "plugin")])),
 );
 
 // ---------- Escape hatch ----------
@@ -281,7 +282,7 @@ server.registerTool(
         .describe("Args after `obsidian`, e.g. ['search','query=foo','format=json']"),
     },
   },
-  async ({ args }) => ok(await run(args)),
+  async ({ args }) => ok(await run(args.map((a, i) => validateArg(a, `args[${i}]`)))),
 );
 
 // ---------- Boot ----------
